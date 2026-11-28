@@ -33,7 +33,10 @@ def restore() -> bool:
         from huggingface_hub import hf_hub_download
         p = hf_hub_download(REPO, FILE, repo_type="dataset", token=TOKEN)
         settings.db_path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(p, settings.db_path)
+        # copyfile (not copy): the HF cache file is read-only, and copying its mode made the
+        # restored DB read-only -> "attempt to write a readonly database" on the first write.
+        shutil.copyfile(p, settings.db_path)
+        os.chmod(settings.db_path, 0o644)
         log.info("restored index snapshot from %s", REPO)
         return True
     except Exception as e:  # first deploy: no snapshot yet

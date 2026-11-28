@@ -55,7 +55,7 @@ def chat(messages: list[dict], *, tools: list[dict] | None = None, fast: bool = 
         try:
             return client().chat.completions.create(**kwargs)
         except RateLimitError as e:
-            if "per day" in str(e).lower() or "tokens per day" in str(e).lower():
+            if any(k in str(e).lower() for k in ("per day", "perday", "tokens per day")):
                 raise DailyQuotaExceeded(str(e)) from e
             wait = _retry_after(e) or 2 ** attempt * 2
             log.warning("rate limited, sleeping %.1fs", wait)
