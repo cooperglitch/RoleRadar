@@ -15,5 +15,6 @@ RUN useradd -m -u 1000 user && mkdir -p /app/data && chown -R user /app
 USER user
 
 EXPOSE 7860
-HEALTHCHECK CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:7860/health')"
-CMD ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "7860"]
+HEALTHCHECK CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:' + __import__('os').environ.get('PORT', '7860') + '/health')"
+# Render/most hosts inject $PORT; default 7860 for local and HF Spaces.
+CMD ["sh", "-c", "uvicorn app.api:app --host 0.0.0.0 --port ${PORT:-7860}"]

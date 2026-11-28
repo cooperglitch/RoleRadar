@@ -117,11 +117,16 @@ def refresh() -> dict:
     ts = now()
     run_id = con.execute("INSERT INTO refresh_runs (started_at) VALUES (?)", (ts,)).lastrowid
     companies = load_companies(con)
-    results = asyncio.run(_fetch_all(companies))
     stats = {"new": 0, "updated": 0, "closed": 0}
-    for c, name, jobs, status in results:
-        _upsert_company(con, c, name, jobs, status, ts, stats)
-    con.commit()
+    ok_boards = 0
+    # Fetch and upsert in batches so peak memory stays small (free hosts have 512 MB RAM):
+    # only one batch of raw postings is held at a time.
+    batch = max(4, settings.fetch_concurrency)
+    for i in range(0, len(companies), batch):
+        for c, name, jobs, status in asyncio.run(_fetch_all(companies[i:i + batch])):
+            _upsert_company(con, c, name, jobs, status, ts, stats)
+            ok_boards += jobs is not None
+        con.commit()
     # Triggers keep FTS in sync incrementally; a full rebuild is only needed if the FTS index
     # is out of step with the table (first run on an old database).
     n_fts = con.execute("SELECT COUNT(*) FROM jobs_fts_docsize").fetchone()[0]
@@ -135,7 +140,7 @@ def refresh() -> dict:
     open_total = con.execute("SELECT COUNT(*) FROM jobs WHERE closed_at IS NULL").fetchone()[0]
     con.execute("UPDATE refresh_runs SET finished_at = ?, companies = ?, new_jobs = ?, updated = ?, "
                 "closed = ?, open_total = ? WHERE id = ?",
-                (now(), sum(1 for r in results if r[2] is not None), stats["new"],
+                (now(), ok_boards, stats["new"],
                  stats["updated"], stats["closed"], open_total, run_id))
     con.commit()
     vector_index.load(con)

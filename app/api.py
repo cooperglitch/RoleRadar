@@ -38,9 +38,11 @@ def _refresh_loop():
         if not first or settings.refresh_on_start or _open_count() == 0:
             _refresh_state["running"] = True
             try:
-                _refresh_state["last"] = refresh()
+                last = refresh()
+                _refresh_state["last"] = last
                 _refresh_state["error"] = None
-                snapshot.save()
+                if last["new"] or last["updated"] or last["closed"]:
+                    snapshot.save()          # only upload when the index actually changed
             except Exception as e:
                 log.exception("refresh failed")
                 _refresh_state["error"] = repr(e)
