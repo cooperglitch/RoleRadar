@@ -63,7 +63,10 @@ def _startup():
     init_db()
     with session() as con:
         vector_index.load(con)
-    threading.Thread(target=_refresh_loop, daemon=True).start()
+    if settings.indexer_in_app:
+        threading.Thread(target=_refresh_loop, daemon=True).start()
+    else:
+        log.info("serve-only mode: index is refreshed by the scheduled job and restored at boot")
 
 
 @app.get("/")

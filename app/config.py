@@ -33,6 +33,9 @@ class Settings:
     refresh_minutes: int = int(_env("REFRESH_MINUTES", "180"))
     fetch_concurrency: int = int(_env("FETCH_CONCURRENCY", "12"))
     refresh_on_start: bool = _env("REFRESH_ON_START", "1") == "1"
+    # 0 = serve only (index refreshed elsewhere, e.g. the GitHub Actions job, and pulled in as
+    # a snapshot). Needed on 512 MB hosts: serving peaks at ~280 MB, indexing pushes past 512.
+    indexer_in_app: bool = _env("INDEXER_IN_APP", "1") == "1"
 
     # agent
     max_agent_steps: int = int(_env("MAX_AGENT_STEPS", "6"))
