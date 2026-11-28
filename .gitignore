@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+secrets.env
+data/*.db
+data/*.db-*
+data/*.building
+data/raw/

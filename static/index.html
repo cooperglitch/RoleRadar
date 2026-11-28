@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoleRadar · openings, checked</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="mast">
+  <div class="mast-left">
+    <div class="logo">RoleRadar</div>
+    <div class="tag">Openings pulled straight from company career pages, then checked for ghost listings.</div>
+  </div>
+  <div class="ledger" id="stats"></div>
+</header>
+
+<main class="grid">
+  <section class="desk">
+    <div class="sect">Conversation</div>
+    <div id="log" class="log" aria-live="polite">
+      <p class="line them"><span class="who">RoleRadar</span>Tell me the kind of role you want: city, remote or not,
+        your stack, anything you won't do. I'll keep it in mind next time too.</p>
+    </div>
+    <form id="form" class="compose">
+      <textarea id="input" rows="2" placeholder="Backend roles in Bengaluru, Python + Postgres, 1 yr exp, no sales-heavy teams" required></textarea>
+      <button id="send" type="submit">Send</button>
+    </form>
+    <div class="mem"><span id="profile"></span><button id="reset" class="plain" type="button">Clear what you remember</button></div>
+  </section>
+
+  <section class="board">
+    <div class="sect">Listings <span id="count" class="count"></span></div>
+    <ol id="cards" class="listings"><li class="empty">Matching openings will be pinned here.</li></ol>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+httpx==0.29.0
+openai==3.60.0
+pydantic==2.14.4
+fastembed==0.9.1
+numpy==2.5.5
+python-dotenv==1.2.4
+huggingface_hub==1.33.0
+pytest==9.2.0
