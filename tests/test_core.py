@@ -78,3 +78,10 @@ def test_quote_verification_rejects_invented_requirements():
     assert quote_supported("3+ years of experience building REST APIs", jd)
     assert quote_supported("building REST API in Python", jd)          # fuzzy: minor variation
     assert not quote_supported("PhD in machine learning required", jd)
+
+
+def test_company_name_cleanup():
+    from app.indexer import clean_company_name
+    assert clean_company_name("Rubrik Job Board") == "Rubrik"
+    assert clean_company_name("Openai") == "OpenAI"
+    assert clean_company_name("Stripe") == "Stripe"

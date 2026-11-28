@@ -10,6 +10,13 @@ teams"). The agent turns hard requirements into exact filters, searches **~17,00
 Greenhouse / Lever / Ashby boards, remembers your preferences across sessions, and explains each match
 with quotes from the job description that are **verified in code**.
 
+![RoleRadar on desktop](docs/desktop.png)
+
+<details><summary>Phone layout</summary>
+
+![RoleRadar on a phone](docs/phone.png)
+</details>
+
 ## What's different
 
 **1. Ghost-job detection from posting history.** An estimated 14-27% of online listings are "ghost
@@ -89,8 +96,20 @@ pytest -q                                            # unit tests
 python -m eval.retrieval_eval                        # retrieval benchmark
 ```
 
-Optional: `SNAPSHOT_REPO=user/roleradar-index` + `HF_TOKEN` persists the index to a private HF dataset
-so restarts of a stateless host serve the index within seconds.
+## Deployment: serving and indexing are separate
+
+| | Where | What it does | Memory |
+|---|---|---|---|
+| **Web app** | Render free instance (512 MB), `INDEXER_IN_APP=0` | restores the latest index snapshot at boot, serves search + agent | ~280 MB peak (measured) |
+| **Indexer** | GitHub Actions, every 6 h (`.github/workflows/refresh-index.yml`) | restore snapshot → fetch 111 boards → embed new jobs → rescore → publish snapshot | runner has ~7 GB |
+| **Snapshot** | private Hugging Face dataset | SQLite file (jobs, history, FTS, embeddings) | |
+
+Why: the first deployment refreshed inside the web process and was OOM-killed four times on the
+512 MB instance. Serving alone measured ~280 MB, so indexing moved to a scheduled job.
+
+**LLM fallback:** on free tiers the primary model (gpt-oss-120b on Groq) has a 200k tokens/day cap.
+With `LLM_FALLBACK_PROVIDER=gemini` the client switches to Gemini Flash-Lite for 30 minutes when the
+daily quota is exhausted, so the public demo keeps answering. Off by default so evaluations never mix models.
 
 ## API
 

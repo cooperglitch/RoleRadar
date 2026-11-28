@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 
 import numpy as np
@@ -46,7 +47,19 @@ async def _fetch_all(companies: list[dict]):
         return await asyncio.gather(*(one(client, c) for c in companies))
 
 
+# Display names: boards report names like "Rubrik Job Board", and slug-derived names lose
+# casing ("Openai"). Strip board suffixes and fix known brand casing.
+BRAND_CASE = {"openai": "OpenAI", "elevenlabs": "ElevenLabs", "hackerrank": "HackerRank",
+              "fampay": "FamPay", "mindtickle": "MindTickle", "cred": "CRED", "doordash usa": "DoorDash"}
+
+
+def clean_company_name(name: str) -> str:
+    n = re.sub(r"\s+(job board|careers|jobs|remote jobs|hiring)\s*$", "", name.strip(), flags=re.I)
+    return BRAND_CASE.get(n.lower(), n)
+
+
 def _upsert_company(con, c, name, jobs, status, ts, stats):
+    name = clean_company_name(name)
     con.execute("UPDATE companies SET name = ?, last_fetch_at = ?, last_status = ? WHERE id = ?",
                 (name, ts, status, c["id"]))
     if jobs is None:
