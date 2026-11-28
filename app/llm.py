@@ -26,7 +26,16 @@ class DailyQuotaExceeded(RuntimeError):
     """Provider's per-day token/request quota is used up; retrying today is pointless."""
 
 
-REASONING_EFFORT = __import__("os").environ.get("LLM_REASONING_EFFORT", "low")
+_os = __import__("os")
+REASONING_EFFORT = _os.environ.get("LLM_REASONING_EFFORT", "low")
+
+# Optional fallback provider, used only when the primary's DAILY quota is exhausted (free
+# tiers): keeps a public demo answering. Off unless LLM_FALLBACK_PROVIDER is set, so
+# benchmarks never silently mix models.
+FALLBACKS = {"gemini": ("GEMINI_API_KEY", "https://generativelanguage.googleapis.com/v1beta/openai/",
+                        "gemini-3.5-flash-lite")}
+_fallback: tuple[OpenAI, str] | None = None
+_primary_exhausted_until = 0.0
 
 
 def client() -> OpenAI:
@@ -39,21 +48,52 @@ def client() -> OpenAI:
     return _client
 
 
+def fallback() -> tuple[OpenAI, str] | None:
+    global _fallback
+    name = _os.environ.get("LLM_FALLBACK_PROVIDER", "").strip()
+    if not name or name not in FALLBACKS:
+        return None
+    key_env, url, model = FALLBACKS[name]
+    key = _os.environ.get(key_env, "").strip()
+    if not key:
+        return None
+    if _fallback is None:
+        _fallback = (OpenAI(api_key=key, base_url=url, max_retries=0, timeout=60),
+                     _os.environ.get("LLM_FALLBACK_MODEL", model))
+    return _fallback
+
+
 def chat(messages: list[dict], *, tools: list[dict] | None = None, fast: bool = False,
          temperature: float = 0.2, json_mode: bool = False, model: str | None = None,
          max_tokens: int = 1200, retries: int = 4):
+    global _primary_exhausted_until
     kwargs = dict(model=model or (settings.llm_fast_model if fast else settings.llm_model),
                   messages=messages, temperature=temperature, max_tokens=max_tokens)
     if tools:
         kwargs.update(tools=tools, tool_choice="auto", parallel_tool_calls=False)
     if json_mode:
         kwargs["response_format"] = {"type": "json_object"}
+    fb = fallback()
+    if fb and time.time() < _primary_exhausted_until:
+        return _call(fb[0], {**kwargs, "model": fb[1]}, messages, retries)
     if kwargs["model"].startswith("openai/gpt-oss"):
         # Hidden reasoning tokens count against the quota; "low" keeps tool loops cheap/fast.
         kwargs["extra_body"] = {"reasoning_effort": REASONING_EFFORT}
+    try:
+        return _call(client(), kwargs, messages, retries)
+    except DailyQuotaExceeded:
+        if not fb:
+            raise
+        log.warning("primary daily quota exhausted; using fallback %s for 30 min", fb[1])
+        _primary_exhausted_until = time.time() + 1800
+        kwargs.pop("extra_body", None)
+        return _call(fb[0], {**kwargs, "model": fb[1]}, messages, retries)
+
+
+def _call(cli: OpenAI, kwargs: dict, messages: list[dict], retries: int):
     for attempt in range(retries + 1):
         try:
-            return client().chat.completions.create(**kwargs)
+            return cli.chat.completions.create(**kwargs)
         except RateLimitError as e:
             if any(k in str(e).lower() for k in ("per day", "perday", "tokens per day")):
                 raise DailyQuotaExceeded(str(e)) from e
@@ -65,7 +105,7 @@ def chat(messages: list[dict], *, tools: list[dict] | None = None, fast: bool = 
             # emit malformed or off-schema calls. Retry with the validation error as feedback.
             msg = str(e)
             if e.status_code == 400 and ("tool_use_failed" in msg or "validation failed" in msg) \
-                    and attempt < 2:
+                    and attempt < 3:
                 kwargs["messages"] = messages + [{
                     "role": "system",
                     "content": "Your previous tool call was rejected: " + msg[-300:] +

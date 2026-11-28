@@ -18,7 +18,7 @@ from .config import settings
 from .db import connect, init_db, now, session
 from .embeddings import vector_index
 from .indexer import refresh
-from .llm import LLMUnavailable
+from .llm import DailyQuotaExceeded, LLMUnavailable
 from .search import Filters, get_job, search
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -96,6 +96,9 @@ def chat_endpoint(body: ChatIn):
         out = Agent(con, body.user_id, session_id, cfg).run(body.message)
     except LLMUnavailable as e:
         raise HTTPException(503, str(e))
+    except DailyQuotaExceeded:
+        raise HTTPException(503, "this free demo has used today's AI quota. Search still works; "
+                                 "please try the chat again later.")
     finally:
         con.close()
     return {"user_id": body.user_id, "session_id": session_id, **out}
