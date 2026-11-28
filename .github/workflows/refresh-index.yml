@@ -1,0 +1,31 @@
+name: Refresh job index
+
+# Indexing runs here (GitHub-hosted runner, ~7 GB RAM) instead of inside the 512 MB web
+# instance: restore snapshot -> fetch 111 boards -> embed new jobs -> publish snapshot.
+on:
+  schedule:
+    - cron: "17 */6 * * *"      # every 6 hours
+  workflow_dispatch: {}
+
+concurrency:
+  group: refresh-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run tests
+        run: pytest -q
+      - name: Refresh index and publish snapshot
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          SNAPSHOT_REPO: ${{ vars.SNAPSHOT_REPO }}
+        run: python -m app.refresh_job

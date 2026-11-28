@@ -59,8 +59,13 @@ $("#form").addEventListener("submit", async (e) => {
   try {
     const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: text, user_id: userId, session_id: sessionId }) });
-    const data = await r.json();
-    if (!r.ok) throw new Error(data.detail || r.statusText);
+    const isJson = (r.headers.get("content-type") || "").includes("application/json");
+    const data = isJson ? await r.json() : null;
+    if (!r.ok || !data) {
+      throw new Error(data?.detail || (r.status >= 500
+        ? "the server is busy or waking up. Please try again in a few seconds."
+        : `request failed (${r.status})`));
+    }
     sessionId = data.session_id;
     pending.className = "line them";
     pending.lastChild.textContent = data.reply || "(no reply)";
