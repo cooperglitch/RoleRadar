@@ -1,19 +1,8 @@
----
-title: RoleRadar
-emoji: 📡
-colorFrom: gray
-colorTo: red
-sdk: docker
-app_port: 7860
-pinned: false
-short_description: Job-search agent over live career pages, flags ghost jobs
----
-
 # RoleRadar
 
 **A conversational job-search agent over a live index of company career pages, which flags listings that are probably not real openings ("ghost jobs").**
 
-<!-- LIVE_LINK -->
+**Live demo:** https://roleradar-vfcx.onrender.com  (free hosting: the first visit after idle takes ~1 min to wake up)
 
 You describe the role you want ("backend roles in Bengaluru, Python + Postgres, 1 yr exp, no sales-heavy
 teams"). The agent turns hard requirements into exact filters, searches **~17,000 open roles from

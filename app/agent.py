@@ -45,7 +45,9 @@ Rules:
 - Only say a job uses a skill if that skill is in the job's `skills` list from the tool result.
 - ghost_score is a risk estimate, not proof: never call a listing "real" or "fake". Mention risk
   when ghost_score >= 0.3, with the reason.
-- If the request is too vague to search well, ask ONE short clarifying question.
+- Search first: if you can form any reasonable query (e.g. "backend roles in Pune"), call
+  search_jobs and show results, then optionally ask ONE question to refine. Ask before
+  searching only when there is no role or skill at all (e.g. "find me a job").
 - Write plain text (no markdown, no asterisks). At most 5 recommendations, one line each on
   why it fits.
 

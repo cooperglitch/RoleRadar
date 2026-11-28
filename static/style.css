@@ -80,3 +80,4 @@ body { margin: 0; color: var(--ink); font: 15px/1.55 var(--grot); }
   .log { max-height: 55vh; } .board { max-height: none; }
   .ledger { text-align: left; } .mast, .sect, .log, .compose textarea, .mem { padding-left: 16px; padding-right: 16px; }
 }
+.src { font: 600 12px var(--mono); color: var(--ink); margin-left: 6px; text-underline-offset: 3px; white-space: nowrap; }
